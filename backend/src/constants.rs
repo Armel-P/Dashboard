@@ -13,4 +13,6 @@ pub const COOKIE_PATH: &str = "/";
 pub const FRONT_URL: &str = "http://localhost:8080";
 pub const API_URL: &str = "http://localhost:8080/api";
 
+pub const MAX_PAGE_SIZE: i64 = 100;
+
 pub const SOUNDCLOUD_API: &str = "https://api.soundcloud.com";

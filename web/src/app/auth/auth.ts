@@ -100,6 +100,13 @@ export class Auth {
 
         error: (error) => {
           this.loading.set(false);
+
+          const status = this.auth.accountStatus();
+          if (status) {
+            this.router.navigate([status.state === 'waiting' ? '/waiting' : '/blocked']);
+            return;
+          }
+
           this.errorMessage.set(
             error?.error?.message ?? 'Invalid email or password.',
           );

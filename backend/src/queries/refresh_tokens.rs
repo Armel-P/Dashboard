@@ -45,3 +45,10 @@ pub async fn delete_refresh_token(conn: &mut AsyncPgConnection, token_id: Uuid) 
         .await?;
     Ok(())
 }
+
+pub async fn delete_user_refresh_tokens(conn: &mut AsyncPgConnection, user_id: Uuid) -> Result<(), Error> {
+    diesel::delete(refresh_tokens::table.filter(refresh_tokens::user_id.eq(user_id)))
+        .execute(conn)
+        .await?;
+    Ok(())
+}

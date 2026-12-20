@@ -33,6 +33,31 @@ services:
       timeout: 5s
       retries: 10
 
+  seed:
+    image: postgres:18
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: dashboard
+      PGDATABASE: dashboard
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      ADMIN_MAIL: ${ADMIN_MAIL}
+      ADMIN_NAME: ${ADMIN_NAME}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
+    volumes:
+      - ./seed.sql:/seed.sql:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        exec psql -v ON_ERROR_STOP=1
+        -v ADMIN_MAIL="$${ADMIN_MAIL}"
+        -v ADMIN_NAME="$${ADMIN_NAME}"
+        -v ADMIN_PASSWORD_HASH="$${ADMIN_PASSWORD_HASH}"
+        -f /seed.sql
+    restart: "no"
+
   mailpit:
     image: axllent/mailpit
     container_name: dashboard-mailpit

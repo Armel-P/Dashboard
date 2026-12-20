@@ -26,6 +26,8 @@ diesel::table! {
 diesel::table! {
     users (id) {
         id -> Uuid,
+        admin_level -> Bool,
+        status -> Text,
         #[max_length = 255]
         mail -> Varchar,
         #[max_length = 255]

@@ -156,6 +156,12 @@ pub async fn login(
         Err(_) => return http_err(StatusCode::INTERNAL_SERVER_ERROR, "Failed to fetch user")
     };
 
+    if user.status == "waiting" {
+        return http_err(StatusCode::UNAUTHORIZED, "User not accepted yet");
+    } else if user.status == "blocked" {
+        return http_err(StatusCode::UNAUTHORIZED, "User is blocked");
+    }
+
     return match verify_password(&body.password, &user.password_hash) {
         Ok(()) => {
             let token = gen_token();
@@ -176,6 +182,8 @@ pub async fn login(
                 access_token: jwt,
                 user: UserInfo {
                     id: user.id,
+                    admin_level: user.admin_level,
+                    status: user.status,
                     mail: user.mail,
                     name: user.name,
                 },
@@ -234,6 +242,12 @@ pub async fn get_jwt(
         Err(_) => return http_err(StatusCode::INTERNAL_SERVER_ERROR, "Failed to fetch user")
     };
 
+    if user.status == "waiting" {
+        return http_err(StatusCode::UNAUTHORIZED, "User not accepted yet");
+    } else if user.status == "blocked" {
+        return http_err(StatusCode::UNAUTHORIZED, "User is blocked");
+    }
+
     if refresh_token.created_at + chrono::Duration::days(REFRESH_TOKEN_LIFETIME_DAYS) < Utc::now() {
         if let Err(_) = delete_refresh_token(&mut conn, token_id).await {
             return http_err(StatusCode::INTERNAL_SERVER_ERROR, "Failed to delete expired refresh token");
@@ -253,6 +267,8 @@ pub async fn get_jwt(
         access_token: jwt,
         user: UserInfo {
             id: user.id,
+            admin_level: user.admin_level,
+            status: user.status,
             mail: user.mail,
             name: user.name,
         },

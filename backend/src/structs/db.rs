@@ -11,6 +11,8 @@ use crate::schema::{users, refresh_tokens, oauth_connections};
 #[diesel(check_for_backend(diesel::pg::Pg))]
 pub struct User {
     pub id: Uuid,
+    pub admin_level: bool,
+    pub status: String,
     pub mail: String,
     pub name: String,
     pub password_hash: String,

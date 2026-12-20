@@ -18,6 +18,10 @@
     </div>
 
     @if (authService.isAuthenticated) {
+      @if (authService.isAdmin()) {
+        <a routerLink="/admin" routerLinkActive="active" class="admin-link">Admin</a>
+      }
+
       <a routerLink="/profile" class="account">
         <span class="avatar">{{ authService.user()?.name?.[0] }}</span>
         <span>{{ authService.user()?.name }}</span>

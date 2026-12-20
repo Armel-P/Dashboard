@@ -1,0 +1,159 @@
+<div class="admin-page">
+  <div class="admin-header">
+    <div>
+      <h1>Admin</h1>
+      <p>Approve new accounts and manage who can access the dashboard.</p>
+    </div>
+    <button type="button" class="btn secondary" (click)="refresh()" [disabled]="loading()">
+      Refresh
+    </button>
+  </div>
+
+  <section class="panel">
+    <div class="toolbar">
+      <div class="tabs" role="tablist" aria-label="Filter by status">
+        @for (f of filters; track f.value) {
+          <button
+            type="button"
+            role="tab"
+            class="tab"
+            [class.active]="filter() === f.value"
+            [attr.aria-selected]="filter() === f.value"
+            (click)="setFilter(f.value)"
+          >
+            {{ f.label }}
+            @if (counts()[f.value] !== null) {
+              <span class="count" [class.attention]="f.value === 'waiting' && counts()[f.value]! > 0">
+                {{ counts()[f.value] }}
+              </span>
+            }
+          </button>
+        }
+      </div>
+
+      <input
+        class="search"
+        type="search"
+        placeholder="Search by name or email"
+        aria-label="Search users"
+        (input)="onSearch($any($event.target).value)"
+      />
+    </div>
+
+    @if (error()) {
+      <p class="banner error-banner" role="alert">{{ error() }}</p>
+    }
+    @if (notice()) {
+      <p class="banner notice-banner" role="status">{{ notice() }}</p>
+    }
+
+    <div class="table-wrap" [class.loading]="loading()">
+      <table>
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Status</th>
+            <th class="col-joined">Joined</th>
+            <th class="col-actions"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of users(); track user.id) {
+            <tr>
+              <td>
+                <div class="user-name">
+                  {{ user.name }}
+                  @if (user.admin_level) {
+                    <span class="role">Admin</span>
+                  }
+                  @if (isSelf(user)) {
+                    <span class="role you">You</span>
+                  }
+                </div>
+                <div class="user-mail">{{ user.mail }}</div>
+              </td>
+              <td>
+                <span class="badge" [class]="user.status">{{ user.status }}</span>
+              </td>
+              <td class="col-joined">{{ formatDate(user.created_at) }}</td>
+              <td class="col-actions">
+                @if (!isSelf(user)) {
+                  <div class="row-actions">
+                    @switch (user.status) {
+                      @case ('waiting') {
+                        <button type="button" class="btn small" (click)="approve(user)"
+                                [disabled]="busyIds().has(user.id)">Approve</button>
+                        <button type="button" class="btn small danger" (click)="block(user)"
+                                [disabled]="busyIds().has(user.id)">Reject</button>
+                      }
+                      @case ('active') {
+                        <button type="button" class="btn small danger" (click)="block(user)"
+                                [disabled]="busyIds().has(user.id)">Block</button>
+                      }
+                      @case ('blocked') {
+                        <button type="button" class="btn small" (click)="unblock(user)"
+                                [disabled]="busyIds().has(user.id)">Unblock</button>
+                      }
+                    }
+                  </div>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="empty">
+                @if (loading()) {
+                  Loading users...
+                } @else if (searching()) {
+                  No users match "{{ searchTerm() }}".
+                } @else {
+                  No users here yet.
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (searching()) {
+      <p class="summary">
+        Showing {{ users().length }} result{{ users().length === 1 ? '' : 's' }}
+        (search shows at most {{ searchLimit }} matches).
+      </p>
+    } @else if (total() > 0) {
+      <div class="pagination">
+        <p class="summary">
+          Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ total() }}
+        </p>
+
+        <nav class="pages" aria-label="Pagination">
+          <button type="button" class="page" (click)="goTo(page() - 1)"
+                  [disabled]="page() === 1 || loading()" aria-label="Previous page">‹</button>
+
+          @for (p of pageNumbers(); track $index) {
+            @if (p === '…') {
+              <span class="ellipsis" aria-hidden="true">…</span>
+            } @else {
+              <button type="button" class="page" [class.current]="p === page()"
+                      [attr.aria-current]="p === page() ? 'page' : null"
+                      [disabled]="loading()" (click)="goTo(p)">{{ p }}</button>
+            }
+          }
+
+          <button type="button" class="page" (click)="goTo(page() + 1)"
+                  [disabled]="page() === totalPages() || loading()" aria-label="Next page">›</button>
+        </nav>
+
+        <label class="page-size">
+          Per page
+          <select [value]="pageSize()" (change)="setPageSize($any($event.target).value)">
+            @for (size of pageSizes; track size) {
+              <option [value]="size" [selected]="size === pageSize()">{{ size }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    }
+  </section>
+</div>

@@ -3,6 +3,10 @@ name = "dashboard"
 version = "0.1.0"
 edition = "2024"
 
+[[bin]]
+name = "hash_password"
+path = "src/bin/hash_password.rs"
+
 [dependencies]
 # Dotenv
 dotenvy = "0.15.7"

@@ -1,0 +1,51 @@
+<section class="card" [class.blocked]="state === 'blocked'">
+  <div class="icon" aria-hidden="true">
+    @if (state === 'waiting') {
+      <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </svg>
+    } @else {
+      <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M5.6 5.6l12.8 12.8" />
+      </svg>
+    }
+  </div>
+
+  @if (state === 'waiting') {
+    <h2>Your account is awaiting approval</h2>
+    <p>
+      @if (auth.accountStatus()?.mail; as mail) {
+        Thanks for signing up with <strong>{{ mail }}</strong>.
+      } @else {
+        Thanks for signing up.
+      }
+      An administrator needs to approve your account before you can use the
+      dashboard. You'll be able to log in as soon as it's approved.
+    </p>
+
+    <div class="actions">
+      <button type="button" class="btn" (click)="checkAgain()" [disabled]="checking()">
+        {{ checking() ? 'Checking...' : 'Check again' }}
+      </button>
+      <a class="btn secondary" routerLink="/login">Back to login</a>
+    </div>
+
+    <p class="feedback" role="status" aria-live="polite">{{ feedback() }}</p>
+  } @else {
+    <h2>Your account has been blocked</h2>
+    <p>
+      An administrator has blocked this account, so you can't access the
+      dashboard. If you think this is a mistake, please contact the
+      administrator.
+    </p>
+
+    <div class="actions">
+      <a class="btn secondary" routerLink="/login">Use another account</a>
+      <a class="btn secondary" routerLink="/">Home</a>
+    </div>
+  }
+</section>

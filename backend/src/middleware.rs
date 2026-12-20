@@ -10,8 +10,7 @@ use jsonwebtoken::{DecodingKey};
 use uuid::Uuid;
 
 use crate::{
-    password::verify_jwt,
-    structs::encrypt::{Claims}
+    password::{verify_jwt, Claims}
 };
 
 pub async fn jwt_auth<B: MessageBody + 'static>(
