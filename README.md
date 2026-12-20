@@ -1,74 +1,29 @@
 # Dashboard
 
-A personal web dashboard to bring all your favorite websites together in one place.
+A personal web dashboard that brings the services you use into one customizable page. Add widgets, drag them around a grid, resize them, and your layout is saved to your account.
 
-Dashboard is a web application built with Rust, designed to provide a centralized entry point for your favorite websites and services.
+Dashboard ships as a single Docker stack: a Rust (Actix Web) API that also serves an Angular single-page app, backed by PostgreSQL.
 
 ## Features
 
-- **Centralized dashboard** — Keep your favorite websites accessible from a single interface.
-- **Rust backend** — Built with Rust for performance, reliability, and memory safety.
-- **PostgreSQL database** — Persistent data storage managed through Diesel ORM.
-- **Database migrations** — Versioned schema changes to keep the database structure consistent.
-- **API documentation** — API documentation powered by OpenAPI and Swagger UI.
-- **Docker support** — Build and run the application and its supporting services using Docker Compose.
-- **Asynchronous operations** — Uses Tokio and asynchronous Rust libraries to handle concurrent operations.
+- **Drag-and-drop widget grid**: add, move, resize, lock, edit and remove widgets. The layout is saved automatically.
+- **Widgets from several services**
+  - **Open-Meteo**: current weather and a multi-day forecast for any city (no account needed).
+  - **SoundCloud**: play one of your playlists (connect your SoundCloud account from your profile).
+- **Accounts with email verification**: sign up, confirm your email, then wait for an admin to approve the account.
+- **Admin panel**: list and search users, approve, or block them.
+- **Try it without an account**: the `/demo` page lets anyone use the free widgets. Nothing is saved.
+- **Four themes**: dark, light, kermit and go.
+- **Interactive API docs**: Swagger UI is served by the app itself.
 
-## Tech Stack
+## Quick start
 
-| Technology | Purpose |
-|------------|---------|
-| Rust | Backend programming language |
-| Actix Web | Web framework |
-| PostgreSQL | Relational database |
-| Diesel | ORM and database query interface |
-| Tokio | Asynchronous runtime |
-| Swagger UI | Interactive API documentation |
-| Docker | Containerization and deployment |
+### Requirements
 
-## Why PostgreSQL?
-
-PostgreSQL was chosen after considering SQLite, MySQL, and MariaDB, with a focus on the project's requirements and compatibility with the Rust ecosystem.
-
-### SQLite
-
-SQLite is an excellent embedded database, particularly for lightweight applications that do not need a separate database server. However, its embedded architecture and feature set are not the best fit for every application.
-
-For Dashboard, a dedicated relational database provides a more suitable foundation for persistent application data and future growth.
-
-### MySQL and MariaDB
-
-MySQL and MariaDB are mature relational database systems. However, choosing a database is not just about its capabilities: compatibility with the application's database layer and ORM matters too.
-
-Diesel provides a defined set of database backends. Its MySQL backend does not provide a separate, dedicated MariaDB backend, so MariaDB-specific compatibility is not the target of this project.
-
-Supporting a different database backend would also require configuring and validating the corresponding database integration.
-
-### Why PostgreSQL?
-
-PostgreSQL is the natural choice for this project because:
-
-- **Diesel integration:** The project uses Diesel's PostgreSQL backend directly, along with `diesel-async` for asynchronous database access.
-- **Rich relational features:** PostgreSQL offers constraints, transactions, indexing, and advanced SQL capabilities.
-- **Reliable persistence:** It provides a mature foundation for storing application data consistently.
-- **Room to grow:** Its feature set can accommodate more complex data relationships and queries as the application evolves.
-- **Simpler architecture:** Using PostgreSQL as the supported database avoids maintaining multiple database configurations and compatibility paths.
-
-Ultimately, PostgreSQL was selected because it meets the project's needs and integrates directly with the Rust database stack.
-
-## Prerequisites
-
-To run Dashboard locally, you will need:
-
-- Git
-- Docker and Docker Compose, for the containerized setup
-
-For development outside Docker, you will also need:
-
-- Rust, with a toolchain compatible with the project's Rust edition
-- PostgreSQL and the development libraries required by Diesel and OpenSSL
-
-## Getting Started
+- [Git](https://git-scm.com/)
+- [Docker](https://docs.docker.com/get-docker/) with Docker Compose
+- [Diesel CLI](https://diesel.rs/guides/getting-started) with PostgreSQL support, only if you use the `./init` script below
+- [Rust](https://www.rust-lang.org/tools/install), only to generate the admin password hash
 
 ### 1. Clone the repository
 
@@ -77,136 +32,116 @@ git clone https://github.com/Armel-P/Dashboard.git
 cd Dashboard
 ```
 
-### 2. Configure environment variables
-
-Create a local environment file from the provided example:
+### 2. Configure the environment
 
 ```bash
 cp .env.example .env
 ```
 
-Review `.env` and update the values to match your environment.
+Then edit `.env`. At a minimum, replace these values:
 
-Important variables include:
+| Variable | What to put |
+|----------|-------------|
+| `POSTGRES_PASSWORD` | A strong database password |
+| `SECRET` | A long random string, used to sign login tokens |
+| `TOKEN_ENCRYPTION_KEY` | 64 hex characters, for example from `openssl rand -hex 32` |
+| `ADMIN_MAIL`, `ADMIN_NAME` | The first admin account |
+| `ADMIN_PASSWORD_HASH` | Argon2 hash of the admin password (see below) |
+
+Generate the admin password hash and paste it into `.env`, **keeping the single quotes** (the hash contains `$`):
+
+```bash
+cd backend
+cargo run --bin hash_password -- --hash 'your-password'
+```
+
+The full list of variables is in [Configuration](#configuration).
+
+> **Security:** `.env` is git-ignored. Never commit it, and never reuse the example placeholders outside local development.
+
+### 3. Initialize and start
+
+```bash
+./init   # starts PostgreSQL, applies migrations, creates the admin account
+./run    # builds the image and starts the whole stack
+```
+
+Without Diesel CLI, you can do the same with Docker only. The app applies migrations when it starts, so seed the admin after it is up:
+
+```bash
+docker compose up -d --build
+docker compose run --rm seed
+```
+
+### 4. Open the app
+
+| URL | What |
+|-----|------|
+| http://localhost:8080 | Dashboard |
+| http://localhost:8080/demo | Try the free widgets without an account |
+| http://localhost:8080/api/docs/swagger-ui/ | API documentation (Swagger UI) |
+| http://localhost:8025 | Mailpit inbox (catches the verification emails) |
+
+Log in with the admin email and password from your `.env`.
+
+### Stop and clean up
+
+```bash
+docker compose down        # stop the stack, keep the data
+./clean                    # stop the stack AND delete the database volume
+```
+
+## Using Dashboard
+
+1. **Register** with an email, a name and a password.
+2. **Confirm your email** using the link you receive. The link is valid for 5 minutes. In the default setup, emails land in Mailpit at http://localhost:8025.
+3. **Wait for approval.** New accounts start in a *waiting* state until an admin approves them from the `/admin` page. Blocked accounts cannot sign in.
+4. **Add widgets** from the dashboard with the add button, pick a service and a widget, and fill in its options (for example a city for the weather).
+5. **Connect services** that need an account (SoundCloud) from your profile page.
+
+## Configuration
+
+All configuration is done through environment variables, read from `.env`.
 
 | Variable | Description |
 |----------|-------------|
-| `SERVER_PORT` | Port used by the web server |
-| `SERVER_HOST` | Network interface used by the web server |
-| `POSTGRES_PASSWORD` | PostgreSQL password |
-| `DATABASE_PORT` | PostgreSQL port |
-| `DATABASE_URL` | Database connection URL |
-| `SMTP_PORT` | SMTP server port |
-| `SMTP_FROM` | Sender address for outgoing email |
-| `SECRET` | Application secret |
-| `TOKEN_ENCRYPTION_KEY` | Key used for token encryption |
-| `RUST_LOG` | Logging verbosity |
+| `SERVER_HOST` | Interface the web server binds to (`0.0.0.0` in Docker) |
+| `SERVER_PORT` | Port the web server listens on (default `8080`) |
+| `POSTGRES_PASSWORD` | Password of the `dashboard` PostgreSQL user |
+| `DATABASE_PORT` | Port PostgreSQL is published on. Keep the default `5432` unless you also adapt `DATABASE_URL` |
+| `DATABASE_URL` | PostgreSQL connection URL used by the app |
+| `SMTP_PORT` | SMTP port (default `1025`, Mailpit) |
+| `SMTP_FROM` | Sender of verification emails |
+| `MAILPIT_PORT` | Mailpit web UI port (default `8025`) |
+| `ADMIN_MAIL`, `ADMIN_NAME` | Identity of the seeded admin account |
+| `ADMIN_PASSWORD_HASH` | Argon2 hash of the admin password |
+| `SECRET` | Key used to sign access tokens (JWT) |
+| `TOKEN_ENCRYPTION_KEY` | AES-256 key (64 hex characters) used to encrypt stored third-party tokens |
+| `SOUNDCLOUD_CLIENT_ID`, `SOUNDCLOUD_CLIENT_SECRET` | Credentials of your SoundCloud app |
+| `RUST_LOG` | Log level (`info`, `debug`, ...) |
 
-The example configuration also contains SoundCloud client credentials for integrations that require them.
+### Enabling SoundCloud
 
-> **Security:** Replace development placeholders with strong, private values. Never commit your real `.env` file, production credentials, or encryption keys to version control.
+1. Create an app in the SoundCloud developer portal.
+2. Register this redirect URI: `http://localhost:8080/api/widgets/connect/soundcloud/callback`
+3. Put the client ID and secret in `.env` and restart the stack.
 
-### 3. Build the application
+The SoundCloud widget stays unavailable until these are set. The Open-Meteo widgets need no configuration.
 
-Build the Docker services using the provided Compose configuration:
+## API
 
-```bash
-docker compose -f docker-compose.yml build
-```
+The API lives under `/api`. Interactive documentation is available at `/api/docs/swagger-ui/`, and the raw OpenAPI document at `/api/docs/openapi.json`.
 
-### 4. Start Dashboard
+Two unauthenticated endpoints are handy for monitoring:
 
-Start the application and its configured supporting services:
+- `GET /api/health` returns `{"status":"ok"}`
+- `GET /api/about.json` returns the server time and the list of available services and widgets
 
-```bash
-docker compose -f docker-compose.yml up -d
-```
+## Documentation
 
-Check the container status and logs if the application does not start as expected:
-
-```bash
-docker compose -f docker-compose.yml ps
-docker compose -f docker-compose.yml logs -f
-```
-
-The example environment configures the web server on port `8080`. Once the application is running, try opening:
-
-```
-http://localhost:8080
-```
-
-The actual availability of the interface depends on the services starting successfully and the application's configured routes.
-
-For more information about the containerized setup, see [Docker.md](Docker.md).
-
-## Database Migrations
-
-Dashboard uses Diesel migrations to manage changes to the PostgreSQL schema.
-
-Migration files are located in the `migrations/` directory. They allow database changes to be versioned alongside the application code.
-
-When introducing a schema change:
-
-1. Create a migration using the project's Diesel tooling.
-2. Add the SQL required to apply the change.
-3. Provide a corresponding rollback where appropriate.
-4. Test the migration against PostgreSQL before deploying.
-
-The database connection must be configured correctly before migrations can run.
-
-## Project Structure
-
-```
-Dashboard/
-├── migrations/          # Database migrations
-├── src/                 # Rust backend source code
-├── web/                 # Web application assets or frontend
-├── schema/              # Database schema definitions
-├── .github/workflows/   # GitHub Actions workflows
-├── .env.example         # Example environment configuration
-├── Cargo.toml           # Rust dependencies and project metadata
-├── diesel.toml          # Diesel configuration
-├── Dockerfile           # Docker build configuration
-├── docker-compose.yml   # Multi-container configuration
-├── Docker.md            # Docker usage instructions
-└── README.md            # Project documentation
-```
-
-## Development
-
-To build the Rust application locally:
-
-```bash
-cargo build
-```
-
-To run the application directly:
-
-```bash
-cargo run
-```
-
-Make sure PostgreSQL is running and the required environment variables are configured before starting the application.
-
-For a production build:
-
-```bash
-cargo build --release
-```
-
-## API Documentation
-
-Dashboard uses Utoipa and Swagger UI to provide API documentation.
-
-When the documentation route is enabled, it can be used to inspect available endpoints and test requests interactively. Consult the application's route configuration to determine the exact URL.
+- [DEVELOPMENT.md](DEVELOPMENT.md): architecture, local development, how to add a widget, design decisions, known limitations
+- [Docker.md](Docker.md): Docker command reference
 
 ## Contributing
 
-Contributions, bug reports, and suggestions are welcome.
-
-1. Fork the repository.
-2. Create a branch for your changes.
-3. Make and test your changes.
-4. Open a pull request describing the changes.
-
-Please keep database migrations, configuration changes, and application code consistent with one another.
+Bug reports and pull requests are welcome. Please read [DEVELOPMENT.md](DEVELOPMENT.md) first, keep migrations, configuration and code consistent with each other, and describe what you changed and how you tested it in your pull request.
